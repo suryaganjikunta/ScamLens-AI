@@ -1,20 +1,20 @@
 # Development progress (2026-12-10)
 
-## Verified
-- [x] FastAPI `/api/health`, `/api/scan`: 9 pytest tests pass
-- [x] Next.js production build succeeds, npm audit clean
-- [x] Production page returns 200; scan works through the Next.js proxy
+## COMPLETED AND TESTED
+- Message analysis, context labels, four risk bands, advice: backend/scanner.py, main.py
+- 12 demo cases: backend/demo.py (used to tune rules, so NOT an accuracy evaluation)
+- pytest (backend/tests) passes; Next.js production build succeeds
 
-## Not verified
-- [ ] UI clicked through in a real browser (layout, mobile, error state)
-- [ ] Push to GitHub (no repository access in the build session)
+## IMPLEMENTED BUT NOT FULLY TESTED
+- Landing and scanner pages (frontend/app): not clicked through in a browser or on mobile
 
-## Limits
-Keyword rules, not a trained model or LLM. English only. Misses reworded scams
-and can flag genuine messages. No rate limiting, auth or storage.
+## PARTIALLY IMPLEMENTED
+- Safety assistant: topic-based advice, not yet all six questions
+- Context: 8 of 14 categories
 
-## Next
-1. Push, then browser-test the UI.
-2. Collect labelled sample messages and measure false positives and misses.
-3. Add CI (pytest + next build).
-4. Only then: LLM analysis or further modules.
+## PLANNED
+Competitor research, architecture doc, dashboard/sidebar, themes, rate limiting,
+URL/OCR/QR/phone modules, Telugu, held-out evaluation set, deployment.
+
+## BLOCKED
+GitHub push: no repository access.

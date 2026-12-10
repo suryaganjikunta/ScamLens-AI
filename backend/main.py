@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, field_validator
+from demo import CASES
 from scanner import scan
 
 app = FastAPI(title="ScamLens AI")
@@ -14,10 +15,14 @@ class ScanRequest(BaseModel):
             raise ValueError("message is empty")
         return v
 
-@app.get("/api/health")
+@app.get("/api/v1/health")
 def health():
     return {"status": "ok"}
 
-@app.post("/api/scan")
-def scan_message(req: ScanRequest):
+@app.get("/api/v1/demo/cases")
+def demo_cases():
+    return CASES
+
+@app.post("/api/v1/analyze/message")
+def analyze(req: ScanRequest):
     return scan(req.message)

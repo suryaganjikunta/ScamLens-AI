@@ -1,57 +1,17 @@
-"use client";
-import { useState } from "react";
-
-type Finding = { id: string; title: string; evidence: string; why: string };
-type Result = { score: number; level: "low" | "suspicious" | "high"; findings: Finding[] };
-
-const VERDICT = {
-  high: "High risk. Do not click, reply or pay.",
-  suspicious: "Suspicious. Check with the sender through a channel you already trust.",
-  low: "Few warning signs found. This does not prove the message is safe.",
-};
-
+import Link from "next/link";
+const SECTIONS = [
+  ["How it works", "Paste a message. Rules check its wording and links. You see each warning sign and what to do."],
+  ["What it checks", "Requests for OTPs, PINs or fees, threats, urgency, prize and job bait, remote-access apps and risky links."],
+  ["Privacy", "Your message is sent to the ScamLens server for analysis. The app does not save it or open its links."],
+  ["Limits", "English only for now. A low score does not prove a message is safe."],
+];
 export default function Home() {
-  const [message, setMessage] = useState("");
-  const [result, setResult] = useState<Result | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function check() {
-    setBusy(true); setError(""); setResult(null);
-    try {
-      const res = await fetch("/api/scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
-      });
-      if (!res.ok) throw new Error();
-      setResult(await res.json());
-    } catch {
-      setError("The message could not be checked. Make sure the backend is running, then try again.");
-    } finally { setBusy(false); }
-  }
-
-  return (
-    <main>
-      <h1>ScamLens AI</h1>
-      <label htmlFor="msg">Paste the message you received</label>
-      <textarea id="msg" rows={7} maxLength={5000} value={message}
-        onChange={(e) => { setMessage(e.target.value); setResult(null); }} />
-      <button onClick={check} disabled={busy || !message.trim()}>
-        {busy ? "Checking" : "Check message"}
-      </button>
-      <div aria-live="polite">
-        {error && <p role="alert">{error}</p>}
-        {result && (
-          <section className={result.level}>
-            <h2>{VERDICT[result.level]}</h2>
-            <p>Risk score {result.score} of 100</p>
-            <ul>{result.findings.map((f) => (
-              <li key={f.id}><strong>{f.title}</strong>: <mark>{f.evidence}</mark><br />{f.why}</li>
-            ))}</ul>
-          </section>
-        )}
-      </div>
-    </main>
-  );
+  return (<>
+    <h1 className="py-8 text-4xl font-bold sm:text-6xl">Don’t Just Detect Scams. Understand Them.</h1>
+    <p className="max-w-xl text-slate-300">Your digital safety assistant for checking suspicious messages and making safer decisions.</p>
+    <Link href="/scanner" className="my-8 inline-block rounded-lg bg-cyan-300 px-5 py-3 font-semibold text-slate-950">Scan a Message</Link>
+    <div className="grid gap-8 sm:grid-cols-2">{SECTIONS.map(([t, d]) => (
+      <section key={t}><h2 className="text-xl font-semibold text-violet-300">{t}</h2><p>{d}</p></section>
+    ))}</div>
+  </>);
 }
