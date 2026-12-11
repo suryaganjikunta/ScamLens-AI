@@ -1,2 +1,10 @@
 @import "tailwindcss";
-:root{color-scheme:dark} body{background:#081226;color:#e6edf7}
+@import "@fontsource-variable/manrope";
+:root { color-scheme: dark; }
+body { background: radial-gradient(70rem 30rem at 80% -10%, #1e2a6b66, transparent), #070f22; color: #e6edf7; font-family: "Manrope Variable", system-ui, sans-serif; min-height: 100vh; }
+.card { border: 1px solid #ffffff1a; background: #ffffff0a; border-radius: 1rem; padding: 1.25rem; }
+.btn { display: inline-block; border-radius: .75rem; background: #67e8f9; color: #071022; padding: .75rem 1.25rem; font-weight: 700; }
+.btn:disabled { opacity: .4; }
+.rise { animation: rise .35s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }

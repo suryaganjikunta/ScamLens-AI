@@ -11,8 +11,16 @@ const VERDICT: Record<Level, string> = {
   high: "High risk. Do not act on this without independent proof.",
   caution: "Caution. Check with the sender through a channel you trust.",
   low: "Few warning signs found. This does not prove the message is safe.",
-  uncertain: "Not enough text to judge. Paste the whole message.",
+  uncertain: "Cannot judge this. Paste the whole message; only English is supported.",
 };
+
+const COLOR: Record<Level, string> = { critical: "#fb7185", high: "#fb923c", caution: "#fbbf24", low: "#67e8f9", uncertain: "#94a3b8" };
+
+function Highlighted({ text, parts }: { text: string; parts: string[] }) {
+  if (!parts.length) return <>{text}</>;
+  const re = new RegExp(`(${parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
+  return <>{text.split(re).map((t, i) => i % 2 ? <mark key={i} className="rounded bg-amber-300 px-1">{t}</mark> : t)}</>;
+}
 
 export default function Home() {
   const [message, setMessage] = useState("");
@@ -42,35 +50,42 @@ export default function Home() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-bold">Check a message</h1>
-      <select aria-label="Load a sample message" className="w-full rounded bg-slate-800 p-2" defaultValue=""
-        onChange={(e) => { setMessage(cases[Number(e.target.value)].message); setResult(null); }}>
-        <option value="" disabled>Load a sample message</option>
-        {cases.map((c, i) => <option key={c.title} value={i}>{c.title}</option>)}
-      </select>
-      <textarea aria-label="Message" placeholder="Paste the message you received" rows={6} maxLength={5000}
-        className="w-full rounded-lg border border-slate-600 bg-slate-900 p-3" value={message}
-        onChange={(e) => { setMessage(e.target.value); setResult(null); }} />
-      <button onClick={check} disabled={busy || !message.trim()}
-        className="rounded-lg bg-cyan-300 px-5 py-2 font-semibold text-slate-950 disabled:opacity-40">
-        {busy ? "Checking" : "Check message"}
-      </button>
-      <div aria-live="polite" className="space-y-3">
-        {error && <p role="alert" className="text-red-300">{error}</p>}
-        {result && (<>
-          <h2 className="text-xl font-semibold">{VERDICT[result.level]}</h2>
-          <p>Heuristic risk score {result.score} of 100. Topic: {result.context}.</p>
-          <meter className="w-full" min={0} max={100} low={25} high={50} optimum={0} value={result.score} />
-          {result.findings.map((f) => (
-            <details key={f.id} open className="rounded-lg bg-slate-800 p-3">
-              <summary>{f.title} (+{f.weight})</summary>
-              <mark className="break-all">{f.evidence}</mark><p>{f.why}</p>
-            </details>
-          ))}
-          {result.reassuring.map((r) => <p key={r}>{r}</p>)}
-          <h3 className="font-semibold">What to do</h3>
-          <ul className="list-disc pl-5">{result.advice.map((a) => <li key={a}>{a}</li>)}</ul>
-        </>)}
+      <h1 className="text-3xl font-extrabold">Check a message</h1>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="card space-y-3">
+          <select aria-label="Load a sample message" className="w-full rounded-lg bg-slate-800 p-2" value="" disabled={busy}
+            onChange={(e) => { setMessage(cases[Number(e.target.value)].message); setResult(null); setError(""); }}>
+            <option value="" disabled>Load a sample message</option>
+            {cases.map((c, i) => <option key={c.title} value={i}>{c.title}: {c.message.slice(0, 40)}</option>)}
+          </select>
+          <textarea aria-label="Message" placeholder="Paste the message you received" rows={8} maxLength={5000} disabled={busy}
+            className="w-full rounded-lg border border-white/20 bg-slate-950/60 p-3" value={message}
+            onChange={(e) => { setMessage(e.target.value); setResult(null); setError(""); }} />
+          <p className="text-sm text-slate-400">{message.length} of 5000. Remove real OTPs, PINs and passwords first.</p>
+          <button onClick={check} disabled={busy || !message.trim()} className="btn w-full">{busy ? "Checking" : "Check message"}</button>
+        </div>
+        <div aria-live="polite" className="space-y-3">
+          {error && <p role="alert" className="card text-rose-300">{error}</p>}
+          {!result && !error && <p className="card text-slate-400">Your results will appear here.</p>}
+          {result && (<div className="rise space-y-3">
+            <div className="card flex items-center gap-4">
+              <div className="grid size-24 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(${COLOR[result.level]} ${result.score}%, #ffffff1a 0)` }}>
+                <div className="grid size-20 place-items-center rounded-full bg-slate-950 text-2xl font-extrabold">{result.score}</div>
+              </div>
+              <div><h2 className="font-bold">{VERDICT[result.level]}</h2><p className="text-sm text-slate-400">Heuristic score out of 100. Topic: {result.context}.</p></div>
+            </div>
+            <p className="card whitespace-pre-wrap break-words"><Highlighted text={message} parts={result.findings.map((f) => f.evidence)} /></p>
+            {result.findings.map((f) => (
+              <details key={f.id} open className="card">
+                <summary className="cursor-pointer font-bold">{f.title} (+{f.weight})</summary>
+                <p className="mt-2 text-slate-300">{f.why}</p>
+              </details>
+            ))}
+            {result.reassuring.map((r) => <p key={r}>{r}</p>)}
+            <div className="card"><h3 className="font-bold text-cyan-300">What to do</h3>
+              <ul className="list-disc pl-5">{result.advice.map((x) => <li key={x}>{x}</li>)}</ul></div>
+          </div>)}
+        </div>
       </div>
     </div>
   );
