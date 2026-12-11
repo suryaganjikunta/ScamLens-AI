@@ -29,7 +29,18 @@ RULES = [
   r"\b(update|verify|complete)\b[^.!?\n]{0,30}\b(kyc|account|pan)\b",
   "Often leads to a fake login page."),
 ]
-WARNING = re.compile(r"\bno (registration |application )?fees?\b|\b(never|do not|don't|don’t)\s+(share|send|tell|disclose)\b(?:(?!\bbut\b)[^.!?,;\n])*", re.I)
+# A protective clause is masked only as far as its own verb and object. It ends at
+# punctuation, a contrast word, or the NEXT action verb, so later requests survive.
+_VERB = r"(?:share|send|tell|disclose|reveal|give|provide|enter|type|forward|click|pay|install|download|verify|update|reply|call|confirm)"
+_NEG = (r"(?:never|do not|don[’']t|(?:will )?never asks?(?: you)?(?: to| for)?|"
+        r"(?:fraudsters|scammers)(?: may| might| will)? ask(?: you)?(?: to| for)?)")
+_STOP = rf"\b(?:{_VERB}|but|however|instead|then|so|except|unless|please|kindly)\b"
+WARNING = re.compile(rf"\b{_NEG}\s+{_VERB}(?:\s*(?:,|or|and)\s*(?:share|send|tell|disclose|reveal|forward))*"
+                     rf"(?:(?!{_STOP})[^.!?;,:\n])*", re.I)
+NO_FEE = re.compile(r"\bno (?:registration |application )?fees?\b", re.I)
+SECRET_WORD = re.compile(r"\b(otp|pin|cvv|password|verification code)\b", re.I)
+# "send it" refers back to a secret mentioned elsewhere in the message
+FOLLOW_UP = r"\b(share|send|tell|enter|give|forward)\s+(it|that|this|them)\b"
 LINK = re.compile(r"(?:https?://|www\.)[^\s<>\"']+|\b(?:bit\.ly|tinyurl\.com|t\.co|cutt\.ly)/\S+", re.I)
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "rb.gy"}
 
@@ -63,11 +74,15 @@ def link_issues(url: str) -> list[str]:
     return [msg for hit, msg in checks if hit]
 
 def scan(message: str) -> dict:
-    text = WARNING.sub(" ", message)  # "never share your OTP" is advice
+    text = NO_FEE.sub(" . ", WARNING.sub(" . ", message))
     findings = []
     for rule_id, title, weight, pattern, why in RULES:
         if m := re.search(pattern, text, re.I):
             findings.append(dict(id=rule_id, title=title, weight=weight, evidence=m.group(0), why=why))
+    if SECRET_WORD.search(message) and not any(f["id"] == "secret" for f in findings):
+        if m := re.search(FOLLOW_UP, text, re.I):
+            findings.append(dict(id="secret", title="Asks for a secret code or password", weight=45,
+                                 evidence=m.group(0), why="Genuine organisations do not ask you to hand over these."))
     for url in LINK.findall(message):
         url = url.rstrip(".,;:!?)")
         if issues := link_issues(url):
@@ -92,4 +107,4 @@ def scan(message: str) -> dict:
     return {"score": score, "level": level, "findings": findings, "context": context,
             "advice": CONTEXTS.get(context, (None, GENERAL))[1],
             "reassuring": ["Warns you not to share secrets. Scammers can copy this, so the score is unchanged."]
-            if re.search(r"\b(never|do not|don't)\s+share\b", message, re.I) else []}
+            if WARNING.search(message) else []}
