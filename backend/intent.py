@@ -5,8 +5,8 @@ def has(pattern, text):
     return re.search(pattern, text, re.I)
 
 ASK = r"\b(share|send|tell|read out|give|forward|provide|submit|upload|reply with|whatsapp)\b"
-SECRET = r"\b(otp|cvv|upi pin|pin|password|card (number|details)|(\d|four|six)[- ]digit (code|number)|code (that )?(came|sent|received|you (got|received)))\b"
-DOCS = r"\b(aadhaar|pan|passbook|mark ?sheets?|bank details|card details|signature|id proof|income certificate)\b"
+SECRET = r"\b(otp|cvv|upi pin|pin|password|verification code|card (number|details)|(\d|four|six)[- ]digit (code|number)|code (that )?(came|sent|received|you (got|received)))\b"
+DOCS = r"\b(aadhaar|pan|passbook|mark ?sheets?|bank details|signature|id proof|income certificate)\b"
 REMOTE_CHANNEL = r"https?://|www\.|\b[\w-]+\.(com|in|xyz|top|live|click|shop|info)\b|\b(whatsapp|telegram|msg|dm)\b"
 IN_PERSON = r"\b(office|counter|section|branch|cent(re|er)|first day|(college|official|student) portal)\b"
 MONEY = r"(₹|\brs\.? ?\d|\binr\b|\$\d)"

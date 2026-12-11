@@ -24,6 +24,6 @@ def lookalike(host: str):
     for token in re.split(r"[.-]", host)[:-1]:
         plain = token.translate(str.maketrans("013", "ole")).replace("rn", "m")
         for brand in OFFICIAL:
-            if plain == brand or (len(brand) >= 4 and brand in plain) or (len(brand) >= 5 and one_edit(token, brand)):
+            if plain == brand or (len(brand) >= 5 or brand == "hdfc") and brand in plain or plain in {brand + w for w in ("bank", "kyc", "secure", "login", "care", "help", "rewards")} or (len(brand) >= 5 and one_edit(token, brand)):
                 return brand
     return None

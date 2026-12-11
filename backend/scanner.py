@@ -69,6 +69,19 @@ def link_issues(url: str) -> list[str]:
     ]
     return [msg for hit, msg in checks if hit]
 
+def merge(findings: list) -> None:
+    """One piece of evidence is scored once."""
+    by = {f["id"]: f for f in findings}
+    web, link = by.get("lookalike") or by.get("domain"), by.get("link")
+    if web and link and web["evidence"] in link["evidence"]:
+        web["weight"] = max(web["weight"], link["weight"])
+        web["why"] += " " + link["why"]
+        findings.remove(link)
+    if "collect" in by and "secret" in by and by["secret"]["evidence"] == by["collect"]["evidence"]:
+        findings.remove(by["secret"])
+    if "task" in by and "income" in by:
+        findings.remove(by["income"])
+
 def scan(message: str) -> dict:
     text = NO_FEE.sub(" . ", WARNING.sub(" . ", message))
     findings = []
@@ -82,23 +95,24 @@ def scan(message: str) -> dict:
     for rid, title, weight, evidence, why in intents(text):
         if not any(f["id"] == rid for f in findings):
             findings.append(dict(id=rid, title=title, weight=weight, evidence=evidence.strip(), why=why))
+    hosts = []
     for url in BARE.findall(message):
-        host = urlsplit("http://" + url.split("/")[0]).hostname or ""
-        if brand := lookalike(host.removeprefix("www.")):
-            findings.append(dict(id="lookalike", title="Lookalike web address", weight=40, evidence=url.rstrip(".,"),
-                                 why=f"It resembles {brand} but is not an official address on our list."))
-            break
-        if host.endswith(RISKY_TLD):
-            findings.append(dict(id="domain", title="Unusual web address ending", weight=15, evidence=url.rstrip(".,"),
-                                 why="Cheap endings like this are often used in scams."))
-            break
+        host = (urlsplit("http://" + url.split("/")[0]).hostname or "").removeprefix("www.")
+        hosts.append((url.rstrip(".,"), host, lookalike(host)))
+    if hit := next((h for h in hosts if h[2]), None):
+        findings.append(dict(id="lookalike", title="Lookalike web address", weight=40, evidence=hit[0],
+                             why=f"It resembles {hit[2]} but is not an official address on our list."))
+    elif hit := next((h for h in hosts if h[1].endswith(RISKY_TLD)), None):
+        findings.append(dict(id="domain", title="Unusual web address ending", weight=15, evidence=hit[0],
+                             why="Cheap endings like this are often used in scams."))
     for url in LINK.findall(message):
         url = url.rstrip(".,;:!?)")
         if issues := link_issues(url):
-            findings.append(dict(id="link", title="Suspicious link", weight=30,
+            findings.append(dict(id="link", title="Suspicious link", weight=10 if issues == ["is not encrypted (http)"] else 30,
                                  evidence=url, why="This link " + "; ".join(issues) + "."))
             break
     context = next((k for k, v in CONTEXTS.items() if re.search(v[0], message, re.I)), "general")
+    merge(findings)
     # threat and urgency are both pressure, so together they count at most 30
     pressure = [f for f in findings if f["id"] in ("threat", "urgency")]
     if sum(f["weight"] for f in pressure) > 30:
