@@ -14,7 +14,7 @@
 | Dev, new logic | 1.00 | 1.00 | 1.00 | 0.00 | 20 0 0 20 |
 | Test, new logic | 0.95 | 0.95 | 0.95 | 0.05 | 19 1 1 19 |
 
-pytest: 42 passed in 0.33s
+pytest: 92 passed in 0.33s
 
 ## Why these numbers are NOT accuracy claims
 One author wrote the rules and both sets. The test file was committed before the rule changes and its
@@ -34,3 +34,12 @@ Collect real messages; freeze a new test set written by someone who has not seen
     cd backend && uvicorn main:app --port 8000 --no-proxy-headers
     python -m pytest && python eval/evaluate.py
     cd frontend && npm ci && npm run dev
+
+## Release checks
+- Fixed: "verification code" regression, double-counted findings, "taxis.com" lookalike false alarm,
+  later lookalike ignored, plain http scored too high
+- 92 tests pass in a fresh virtualenv; clean npm ci + build; npm audit clean
+- Headless Chromium desktop and 375px: 10 checks pass (script is outside the repo)
+- Evaluation scores unchanged after fixes (synthetic only)
+- Not done: deployment, GitHub push/CI, real phones, other browsers, accessibility, real-message evaluation
+- New known limit: short brands (SBI, Axis) match only exact or listed forms
