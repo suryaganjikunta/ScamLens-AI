@@ -1,14 +1,13 @@
 """Explainable rule-based scam message scanner. Heuristic, not proof."""
 import re
 from urllib.parse import urlsplit
+from domains import BARE, RISKY_TLD, lookalike
+from intent import intents
 
 # (id, title, weight, pattern, why)
 RULES = [
- ("secret", "Asks for a secret code or password", 45,
-  r"\b(share|send|tell|reply with|enter|confirm|verify)\b[^.!?\n]{0,40}\b(otp|pin|cvv|password|verification code)\b",
-  "Genuine organisations do not ask you to hand over these."),
  ("threat", "Threatens a penalty or loss", 20,
-  r"\b(account|card|sim|number|service|power|electricity|kyc|upi)\b[^.!?\n]{0,50}\b(blocked|suspended|deactivated|frozen|disconnected)\b|\b(will be|shall be)\s+(blocked|suspended|deactivated|disconnected)\b|\b(arrest\w*|legal action|penalty)\b",
+  r"\byour\b[^.!?\n]{0,40}\b(account|card|sim|number|service|connection|power|electricity|kyc|upi|wallet|net banking|benefit)\b[^.!?\n]{0,40}\b(blocked|locked|restricted|suspended|deactivated|frozen|disconnected|stops)\b(?! at your request)|\b(arrest\w*|police case|legal action|penalty)\b",
   "Fear is used to stop you checking."),
  ("urgency", "Pushes you to act fast", 15,
   r"\b(urgent(ly)?|immediately|within \d+ ?(hours?|hrs?|minutes?|mins?)|act now|last chance|before midnight)\b|\b(blocked (?=today|tonight)|suspended (?=today|tonight)|disconnected (?=today|tonight)|expir\w*|pay|click|verify|update|claim)[^.!?\n]{0,30}\b(today|tonight|now)\b",
@@ -16,11 +15,6 @@ RULES = [
  ("prize", "Promises a prize or easy money", 30,
   r"\b(you(’|'| ha)ve won|you won|lottery|jackpot|claim your (prize|reward)|work from home and earn|guaranteed returns?)\b",
   "Unexpected winnings and guaranteed income are classic bait."),
- ("payment", "Asks for money or a transfer", 25,
-  r"\b(pay|send|transfer|deposit)\b[^.!?\n]{0,40}(\bfee\b|\bcharge\b|\bmoney\b|\bupi\b|\bgift ?cards?\b|\bbitcoin\b|\bcrypto\b|₹|\brs\.? ?\d|\$\d)|\b(registration|processing|joining|security|training) (fee|charge|deposit)\b",
-  "Upfront payments are hard to recover."),
- ("upipin", "Asks for UPI PIN to receive money", 45, r"\bupi pin\b[^.!?\n]{0,30}\b(receive|get)\b|\b(receive|get)\b[^.!?\n]{0,40}\bupi pin\b",
-  "You never need a UPI PIN to receive money."),
  ("remote", "Asks you to install remote access", 45, r"\b(install|download)\b[^.!?\n]{0,30}\b(anydesk|teamviewer|quicksupport|apk)\b",
   "It can give a stranger control of your phone."),
  ("income", "Unrealistic earnings", 25, r"\bearn\b[^.!?\n]{0,30}(₹|rs\.? ?)[\d,]+[^.!?\n]{0,15}\b(daily|per day|a day)\b|\bno (interview|exam)\b|\bguaranteed (job|placement|selection|internship|scholarship)\b",
@@ -55,6 +49,8 @@ CONTEXTS = {
  "Parcel delivery": (r"\b(parcel|courier|delivery|package)\b", ["Track the parcel in the seller’s or courier’s own app.", "Do not pay fees through a message link."]),
  "Government scheme": (r"\b(government|govt|yojana|scheme|subsidy)\b", ["Look up the scheme on an official .gov.in site.", "Do not send Aadhaar or bank details."]),
  "Lottery or prize": (r"\b(lottery|prize|winner|won|jackpot)\b", ["Do not pay to claim a prize.", "Ignore prizes from contests you did not enter."]),
+ "Online shopping": (r"\\b(order|sale|amazon|flipkart)\\b", ["Check orders only in the shop’s own app."]),
+ "Impersonation": (r"new number|police|principal|officer|manager", ["Call the person on a number you already have."]),
  "Customer support": (r"customer (care|support)|helpline|anydesk|refund", ["Do not install apps a caller asks for.", "Find support numbers in the official app."]),
 }
 
@@ -83,6 +79,19 @@ def scan(message: str) -> dict:
         if m := re.search(FOLLOW_UP, text, re.I):
             findings.append(dict(id="secret", title="Asks for a secret code or password", weight=45,
                                  evidence=m.group(0), why="Genuine organisations do not ask you to hand over these."))
+    for rid, title, weight, evidence, why in intents(text):
+        if not any(f["id"] == rid for f in findings):
+            findings.append(dict(id=rid, title=title, weight=weight, evidence=evidence.strip(), why=why))
+    for url in BARE.findall(message):
+        host = urlsplit("http://" + url.split("/")[0]).hostname or ""
+        if brand := lookalike(host.removeprefix("www.")):
+            findings.append(dict(id="lookalike", title="Lookalike web address", weight=40, evidence=url.rstrip(".,"),
+                                 why=f"It resembles {brand} but is not an official address on our list."))
+            break
+        if host.endswith(RISKY_TLD):
+            findings.append(dict(id="domain", title="Unusual web address ending", weight=15, evidence=url.rstrip(".,"),
+                                 why="Cheap endings like this are often used in scams."))
+            break
     for url in LINK.findall(message):
         url = url.rstrip(".,;:!?)")
         if issues := link_issues(url):
@@ -90,9 +99,6 @@ def scan(message: str) -> dict:
                                  evidence=url, why="This link " + "; ".join(issues) + "."))
             break
     context = next((k for k, v in CONTEXTS.items() if re.search(v[0], message, re.I)), "general")
-    for f in findings:
-        if f["id"] == "payment" and context in ("Scholarship", "Internship or job"):
-            f.update(weight=40, why="An upfront fee for a job or scholarship is a major warning sign. Confirm it officially.")
     # threat and urgency are both pressure, so together they count at most 30
     pressure = [f for f in findings if f["id"] in ("threat", "urgency")]
     if sum(f["weight"] for f in pressure) > 30:
