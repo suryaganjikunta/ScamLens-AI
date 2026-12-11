@@ -8,28 +8,28 @@ RULES = [
   r"\b(share|send|tell|reply with|enter|confirm|verify)\b[^.!?\n]{0,40}\b(otp|pin|cvv|password|verification code)\b",
   "Genuine organisations do not ask you to hand over these."),
  ("threat", "Threatens a penalty or loss", 20,
-  r"\b(blocked|suspended|deactivated|frozen|disconnected|arrest|legal action|penalty)\b",
+  r"\b(account|card|sim|number|service|power|electricity|kyc|upi)\b[^.!?\n]{0,50}\b(blocked|suspended|deactivated|frozen|disconnected)\b|\b(will be|shall be)\s+(blocked|suspended|deactivated|disconnected)\b|\b(arrest\w*|legal action|penalty)\b",
   "Fear is used to stop you checking."),
  ("urgency", "Pushes you to act fast", 15,
-  r"\b(urgent(ly)?|immediately|within \d+ ?(hours?|hrs?|minutes?|mins?)|expires? (today|tonight)|act now)\b",
+  r"\b(urgent(ly)?|immediately|within \d+ ?(hours?|hrs?|minutes?|mins?)|act now|last chance|before midnight)\b|\b(blocked (?=today|tonight)|suspended (?=today|tonight)|disconnected (?=today|tonight)|expir\w*|pay|click|verify|update|claim)[^.!?\n]{0,30}\b(today|tonight|now)\b",
   "Time pressure is a common manipulation tactic."),
  ("prize", "Promises a prize or easy money", 30,
   r"\b(you(’|'| ha)ve won|you won|lottery|jackpot|claim your (prize|reward)|work from home and earn|guaranteed returns?)\b",
   "Unexpected winnings and guaranteed income are classic bait."),
  ("payment", "Asks for money or a transfer", 25,
-  r"\b(pay|send|transfer|deposit)\b[^.!?\n]{0,40}(\bfee\b|\bmoney\b|\bupi\b|\bgift ?cards?\b|\bbitcoin\b|\bcrypto\b|₹|\brs\.? ?\d|\$\d)",
+  r"\b(pay|send|transfer|deposit)\b[^.!?\n]{0,40}(\bfee\b|\bcharge\b|\bmoney\b|\bupi\b|\bgift ?cards?\b|\bbitcoin\b|\bcrypto\b|₹|\brs\.? ?\d|\$\d)|\b(registration|processing|joining|security|training) (fee|charge|deposit)\b",
   "Upfront payments are hard to recover."),
  ("upipin", "Asks for UPI PIN to receive money", 45, r"\bupi pin\b[^.!?\n]{0,30}\b(receive|get)\b|\b(receive|get)\b[^.!?\n]{0,40}\bupi pin\b",
   "You never need a UPI PIN to receive money."),
  ("remote", "Asks you to install remote access", 45, r"\b(install|download)\b[^.!?\n]{0,30}\b(anydesk|teamviewer|quicksupport|apk)\b",
   "It can give a stranger control of your phone."),
- ("income", "Unrealistic earnings", 25, r"\bearn\b[^.!?\n]{0,30}(₹|rs\.? ?)[\d,]+[^.!?\n]{0,15}\b(daily|per day|a day)\b|\bno interview\b",
+ ("income", "Unrealistic earnings", 25, r"\bearn\b[^.!?\n]{0,30}(₹|rs\.? ?)[\d,]+[^.!?\n]{0,15}\b(daily|per day|a day)\b|\bno (interview|exam)\b|\bguaranteed (job|placement|selection|internship|scholarship)\b",
   "Large pay for little effort is common bait."),
  ("verify", "Asks you to verify an account or KYC", 20,
   r"\b(update|verify|complete)\b[^.!?\n]{0,30}\b(kyc|account|pan)\b",
   "Often leads to a fake login page."),
 ]
-WARNING = re.compile(r"\bno (registration |application )?fees?\b|\b(never|do not|don't|don’t)\s+(share|send|tell|disclose)\b[^.!?\n]*", re.I)
+WARNING = re.compile(r"\bno (registration |application )?fees?\b|\b(never|do not|don't|don’t)\s+(share|send|tell|disclose)\b(?:(?!\bbut\b)[^.!?,;\n])*", re.I)
 LINK = re.compile(r"(?:https?://|www\.)[^\s<>\"']+|\b(?:bit\.ly|tinyurl\.com|t\.co|cutt\.ly)/\S+", re.I)
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "rb.gy"}
 
@@ -74,11 +74,21 @@ def scan(message: str) -> dict:
             findings.append(dict(id="link", title="Suspicious link", weight=30,
                                  evidence=url, why="This link " + "; ".join(issues) + "."))
             break
+    context = next((k for k, v in CONTEXTS.items() if re.search(v[0], message, re.I)), "general")
+    for f in findings:
+        if f["id"] == "payment" and context in ("Scholarship", "Internship or job"):
+            f.update(weight=40, why="An upfront fee for a job or scholarship is a major warning sign. Confirm it officially.")
+    # threat and urgency are both pressure, so together they count at most 30
+    pressure = [f for f in findings if f["id"] in ("threat", "urgency")]
+    if sum(f["weight"] for f in pressure) > 30:
+        pressure[1]["weight"] = 30 - pressure[0]["weight"]
     score = min(100, sum(f["weight"] for f in findings))
     level = next(name for floor, name in BANDS if score >= floor)
     if not findings and len(message.split()) < 4:
         level = "uncertain"
-    context = next((k for k, v in CONTEXTS.items() if re.search(v[0], message, re.I)), "general")
+    letters = [c for c in message if c.isalpha()]
+    if score < 25 and letters and sum(c.isascii() for c in letters) / len(letters) < 0.6:
+        level = "uncertain"  # rules read English only
     return {"score": score, "level": level, "findings": findings, "context": context,
             "advice": CONTEXTS.get(context, (None, GENERAL))[1],
             "reassuring": ["Warns you not to share secrets. Scammers can copy this, so the score is unchanged."]

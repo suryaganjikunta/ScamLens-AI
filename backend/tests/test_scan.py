@@ -26,3 +26,17 @@ from demo import CASES
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["title"])
 def test_demo_cases(case):
     assert (post(case["message"]).json()["score"] >= 25) == case["scam"]
+
+@pytest.mark.parametrize("msg,ok", [
+    ("Your account will be blocked today", lambda r: {"threat", "urgency"} <= {f["id"] for f in r["findings"]} and r["score"] == 30),
+    ("I blocked him yesterday, see you today", lambda r: r["score"] == 0),
+    ("Exam forms close today at the office", lambda r: r["score"] == 0),
+    ("Never share your OTP, but share the OTP with me", lambda r: r["score"] >= 25),
+    ("మీ ఖాతా నిలిపివేయబడుతుంది వెంటనే", lambda r: r["level"] == "uncertain"),
+    ("Scholarship approved. Pay the processing fee.", lambda r: r["score"] == 40),
+])
+def test_regressions(msg, ok):
+    assert ok(post(msg).json())
+
+def test_demo_hides_labels():
+    assert all(set(c) == {"title", "message"} for c in client.get("/api/v1/demo/cases").json())

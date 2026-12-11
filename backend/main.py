@@ -21,7 +21,7 @@ def health():
 
 @app.get("/api/v1/demo/cases")
 def demo_cases():
-    return CASES
+    return [{"title": f"Sample {i}", "message": c["message"]} for i, c in enumerate(CASES, 1)]
 
 @app.post("/api/v1/analyze/message")
 def analyze(req: ScanRequest):
