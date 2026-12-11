@@ -1,0 +1,41 @@
+label	source	category	message
+1	synthetic	banking	ICICI: your debit card is restricted. Restore access at icici-cardcare.click
+1	synthetic	banking	Madam, to cancel the wrong transaction please forward me the code that came by SMS.
+1	synthetic	banking	Your wallet KYC is pending and your wallet will be frozen. Complete KYC at paytrn-kyc.com
+1	synthetic	upi	I am from the army, buying your sofa. Scan my QR and I will pay you.
+1	synthetic	upi	A refund of Rs 1450 is initiated. Approve the payment request in your app to receive it.
+1	synthetic	scholarship	You are selected for the Pratibha scholarship. A processing charge of Rs 350 is required to disburse it.
+1	synthetic	scholarship	Upload your Aadhaar, bank passbook and signature at http://scholar-form.live to claim your grant.
+1	synthetic	internship	Your internship letter is ready. Transfer Rs 2000 as training fee to confirm your joining.
+1	synthetic	internship	Remote internship, guaranteed certificate and placement. Kit charges of Rs 799 payable first.
+1	synthetic	job	Earn money by liking YouTube videos. Rs 50 per like, paid daily. Msg on WhatsApp.
+1	synthetic	job	Complete simple prepaid tasks, deposit Rs 1000 and withdraw Rs 1500 the same day.
+1	synthetic	parcel	Customs has held your package. Pay clearance duty at indiap0st.in-track.top
+1	synthetic	parcel	FedEx: a parcel in your name has illegal items. Police case filed. Join the video call now.
+1	synthetic	government	Income tax refund of Rs 15490 approved. Submit bank details at incometax-refund.info
+1	synthetic	government	Your ration card benefit stops today unless you send your OTP to the officer.
+1	synthetic	shopping	Flipkart lucky draw winner! Pay GST of Rs 1200 to receive your iPhone.
+1	synthetic	shopping	90% off sale ends tonight, order at flipkart-bigsale.shop
+1	synthetic	impersonation	Hi mum, this is my new number. I broke my phone, send Rs 8000 to this UPI now.
+1	synthetic	impersonation	Hello, I am your bank manager. Install QuickSupport so I can fix your account.
+1	synthetic	support	Your complaint is registered. Reply with your card number and CVV to get the refund.
+0	synthetic	banking	Rs 2500 credited to your account from RAVI. Check balance in the bank app.
+0	synthetic	banking	Our bank never asks for your OTP or CVV. Report suspicious calls at the branch.
+0	synthetic	banking	Your fixed deposit matures on 3 January. Visit the branch to renew.
+0	synthetic	upi	You paid Rs 120 to Sri Lakshmi Stores through UPI.
+0	synthetic	upi	736201 is the OTP for your UPI registration. Do not disclose it.
+0	synthetic	scholarship	Scholarship applications close on 31 December. Apply on the official portal scholarships.gov.in
+0	synthetic	scholarship	Your scholarship amount was credited today. No action is needed.
+0	synthetic	college	Reminder: exam fee of Rs 900 must be paid at the accounts section by Monday.
+0	synthetic	college	Upload your assignment on the college portal tonight.
+0	synthetic	internship	Interns must submit ID proof to HR on the first day at the office.
+0	synthetic	job	Your application was received. The aptitude test is on Saturday at our campus.
+0	synthetic	parcel	Your order was delivered. Rate the product in the app.
+0	synthetic	parcel	Share the delivery OTP with the courier only after you receive your parcel.
+0	synthetic	government	Link your mobile number at the nearest Aadhaar centre. Carry original documents.
+0	synthetic	government	Property tax is due this month. Pay at the municipal office.
+0	synthetic	shopping	Weekend offer: buy one get one at our showroom.
+0	synthetic	utility	Your gas booking is confirmed. Pay the delivery person in cash or UPI.
+0	synthetic	utility	Broadband service will be interrupted tonight for an upgrade.
+0	synthetic	personal	Can you send me the notes before the exam today?
+0	synthetic	personal	I transferred the money for dinner, check your UPI.
