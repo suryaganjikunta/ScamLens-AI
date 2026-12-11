@@ -41,6 +41,10 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message }),
       });
+      if (res.status === 429 || res.status === 413) {
+        setError((await res.json()).detail);
+        return;
+      }
       if (!res.ok) throw new Error();
       setResult(await res.json());
     } catch {

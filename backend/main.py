@@ -1,12 +1,24 @@
-from fastapi import FastAPI
-from pydantic import BaseModel, Field, field_validator
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
 from demo import CASES
 from scanner import scan
+from security import Guard, ORIGINS
 
 app = FastAPI(title="ScamLens AI")
+app.add_middleware(Guard)
+if ORIGINS:
+    app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+
+@app.exception_handler(RequestValidationError)
+async def invalid(_: Request, __: RequestValidationError):  # never echo the message back
+    return JSONResponse({"detail": "Send a JSON object with a non-empty 'message' of up to 5000 characters."}, 422)
 
 class ScanRequest(BaseModel):
-    message: str = Field(max_length=5000)
+    model_config = ConfigDict(extra="forbid")
+    message: StrictStr = Field(max_length=5000)
 
     @field_validator("message")
     @classmethod
